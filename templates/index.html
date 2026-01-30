@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selenium 2 Playwright Converter</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #3b82f6;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            width: 100%;
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1400px;
+            margin-top: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 60px 1fr;
+            gap: 1rem;
+            height: 70vh;
+        }
+
+        .editor-container {
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #334155;
+        }
+
+        .label {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+
+        textarea {
+            flex-grow: 1;
+            background: #020617;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.95rem;
+            padding: 1rem;
+            border-radius: 8px;
+            resize: none;
+            outline: none;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:hover {
+            transform: scale(1.1);
+            background: #2563eb;
+        }
+
+        button svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+        }
+
+        .status-bar {
+            width: 90%;
+            max-width: 1400px;
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            background: var(--card-bg);
+            border: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .status-bar.visible {
+            opacity: 1;
+        }
+
+        .status-text {
+            color: var(--success);
+            font-weight: 500;
+        }
+
+        .path-text {
+            font-family: monospace;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Selenium <span style="color:var(--text-dim)">⭢</span> Playwright</h1>
+    </header>
+
+    <div class="container">
+        <!-- Input -->
+        <div class="editor-container">
+            <div class="label">Java Source (Selenium/TestNG)</div>
+            <textarea id="source" spellcheck="false" placeholder="Paste your Java code here...">public class LoginTest {
+    @Test
+    public void testLogin() {
+        driver.get("https://example.com");
+        driver.findElement(By.id("user")).sendKeys("admin");
+        driver.findElement(By.id("pass")).sendKeys("1234");
+        driver.findElement(By.id("loginBtn")).click();
+        Assert.assertEquals("Dashboard", driver.getTitle());
+    }
+}</textarea>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button onclick="convert()" title="Convert">
+                <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Output -->
+        <div class="editor-container">
+            <div class="label">Playwright TypeScript</div>
+            <textarea id="target" spellcheck="false" readonly placeholder="Output will appear here..."></textarea>
+        </div>
+        <div id="runOutputContainer" class="editor-container" style="display:none; grid-column: 1 / -1; height: 200px;">
+            <div class="label">Test Execution Output</div>
+            <textarea id="runOutput" spellcheck="false" readonly placeholder="Run results..."></textarea>
+        </div>
+    </div>
+
+    <div id="statusBar" class="status-bar">
+        <span class="status-text" id="statusText">Conversion Successful</span>
+        <span id="savedPath" class="path-text">Saved to: ...</span>
+        <button id="runBtn" onclick="runTest()"
+            style="margin-left: auto; padding: 0.5rem 1rem; border-radius: 4px; font-size: 0.9rem; display:none;">
+            Run Test ▶
+        </button>
+    </div>
+
+    <script>
+        let currentFilename = "";
+
+        async function convert() {
+            const source = document.getElementById('source').value;
+            const target = document.getElementById('target');
+            const statusBar = document.getElementById('statusBar');
+            const savedPath = document.getElementById('savedPath');
+            const runBtn = document.getElementById('runBtn');
+            const statusText = document.getElementById('statusText');
+
+            target.value = "Converting...";
+            statusBar.classList.remove('visible');
+            document.getElementById('runOutputContainer').style.display = 'none';
+
+            try {
+                const response = await fetch('/convert', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ source_code: source })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    target.value = data.result;
+                    // Extract filename from path
+                    const fullPath = data.saved_path;
+                    currentFilename = fullPath.split(/[\\/]/).pop();
+
+                    savedPath.textContent = `Saved to: ${data.saved_path}`;
+                    statusText.textContent = "Conversion Successful";
+                    statusText.style.color = "var(--success)";
+
+                    statusBar.classList.add('visible');
+                    runBtn.style.display = 'flex';
+                } else {
+                    target.value = `Error: ${data.error}`;
+                    statusBar.classList.add('visible');
+                    statusText.textContent = "Conversion Failed";
+                    statusText.style.color = "red";
+                    runBtn.style.display = 'none';
+                }
+            } catch (err) {
+                target.value = "Network Error: " + err;
+            }
+        }
+
+        async function runTest() {
+            if (!currentFilename) return;
+
+            const runOutput = document.getElementById('runOutput');
+            const container = document.getElementById('runOutputContainer');
+
+            container.style.display = 'flex';
+            runOutput.value = "Running test...";
+
+            try {
+                const response = await fetch('/run_test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: currentFilename })
+                });
+
+                const data = await response.json();
+                runOutput.value = data.output;
+
+            } catch (err) {
+                runOutput.value = "Error calling run endpoint: " + err;
+            }
+        }
+    </script>
+</body>
+
+</html>
